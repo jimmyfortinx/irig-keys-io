@@ -23,7 +23,8 @@ Restart GarageBand and click **Auto Assign** when it asks.
 | PRESET | CC 119 / CC 117 (toggle) | Record / Stop |
 | PITCH, MOD (ALT) strips | Pitch bend, CC 1 | Pitch bend, modulation |
 | Pads | Notes 36-49 | Notes |
-| DATA turn / push | CC 22 relative / CC 23 | Declared, not assigned |
+| DATA turn | CC 22 relative, rewritten to Rewind / Forward | Playhead one bar back / forward |
+| DATA push | CC 23 | Go to Beginning |
 | PROG strip (ALT) | Program Change | Ignored by GarageBand |
 | VOLUME (ALT + DATA), OCT strip | none (inside the device) | n/a |
 
@@ -31,5 +32,8 @@ Restart GarageBand and click **Auto Assign** when it asks.
 
 - The EDIT/PRESET play state lives in the keyboard. If you stop playback with the mouse,
   the next EDIT press sends Stop, so press it twice.
-- The iRig reset itself (USB disconnect) several times while testing, only with GarageBand
-  open. Not seen since GarageBand stopped sending feedback to the device (`outport='None'`).
+- The iRig resets itself (USB disconnect) when it receives control feedback (the new value
+  of a knob). `controller_midi_out` drops every outgoing event. An unknown `outport` name
+  does not work for this: GarageBand falls back to another port.
+- Auto Assign links an item to the GarageBand key command with the same name, so item
+  names matter. After renaming items, run Auto Assign again.
