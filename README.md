@@ -37,3 +37,7 @@ Restart GarageBand and click **Auto Assign** when it asks.
   does not work for this: GarageBand falls back to another port.
 - Auto Assign links an item to the GarageBand key command with the same name, so item
   names matter. After renaming items, run Auto Assign again.
+
+## License
+
+[MIT](LICENSE)
