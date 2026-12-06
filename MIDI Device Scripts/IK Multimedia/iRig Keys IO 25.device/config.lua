@@ -7,7 +7,8 @@
 --   Record CC 119 / Stop CC 117 (the toggle state lives in the device). ALT+EDIT opens
 --   the device's GLObal menu, ALT+PRESET its preset reCalL. CC 111/114/116 come from
 --   IK's plug-in, trigger unknown.
---   PROG strip (ALT) sends Program Change; OCT strip shifts octave inside the device.
+--   PROG strip (ALT) sends Program Change (rewritten into track selection below);
+--   OCT strip shifts octave inside the device.
 --   pads = notes 36-49 on channel 1, VOLUME is analog (audio out only, no MIDI)
 -- The iRig resets itself (USB disconnect) when GarageBand sends it control feedback
 -- (the new value of each knob). controller_midi_out drops all of it. Note: an unknown
@@ -15,18 +16,58 @@
 -- Auto Assign links an item to the GarageBand key command with the same name
 -- ('Rewind', 'Forward', 'Go to Beginning', 'Play', ...), so item names matter.
 
--- DATA becomes song navigation: turning it moves the playhead one bar per detent.
--- The relative CC 22 is rewritten into the CC of the Rewind or Forward item.
+-- CCs of the virtual items below that controller_midi_in rewrites into.
+CC_REWIND = 0x6F
+CC_FORWARD = 0x72
+CC_PREVIOUS_TRACK = 0x70
+CC_NEXT_TRACK = 0x71
+-- Extra "previous track" steps sent when PROG returns to 0, to land on the first track
+-- even if the track was changed with the mouse in the meantime.
+RESYNC_STEPS = 16
+
+-- Track index the PROG strip last selected (0 = first track).
+currentTrack = 0
+
+-- Build one MIDI stream that presses the item on `cc` `count` times.
+function repeat_cc(cc, count)
+	local events = {}
+	for i = 1, count do
+		events[#events + 1] = 0xB0
+		events[#events + 1] = cc
+		events[#events + 1] = 0x7F
+	end
+	return {midi=events}
+end
+
 function controller_midi_in(midiEvent, portName)
+	-- DATA turn = song navigation, one bar per detent (relative CC 22).
 	if midiEvent[0] == 0xB0 and midiEvent[1] == 0x16 then
 		if midiEvent[2] == 0 then
 			return {midi={}}	-- no movement
 		elseif midiEvent[2] < 0x40 then
-			return {midi={0xB0,0x72,0x7F}}	-- clockwise: Forward
+			return repeat_cc(CC_FORWARD, 1)	-- clockwise
 		else
-			return {midi={0xB0,0x6F,0x7F}}	-- counter-clockwise: Rewind
+			return repeat_cc(CC_REWIND, 1)	-- counter-clockwise
 		end
 	end
+
+	-- PROG strip (ALT) = track selection: program N selects track N (0 = first track).
+	-- GarageBand only has relative "Select Previous/Next Track" commands, so send the
+	-- difference with the last value.
+	if midiEvent[0] == 0xC0 then
+		local target = midiEvent[1]
+		local delta = target - currentTrack
+		currentTrack = target
+		if target == 0 then
+			return repeat_cc(CC_PREVIOUS_TRACK, -delta + RESYNC_STEPS)
+		elseif delta > 0 then
+			return repeat_cc(CC_NEXT_TRACK, delta)
+		elseif delta < 0 then
+			return repeat_cc(CC_PREVIOUS_TRACK, -delta)
+		end
+		return {midi={}}
+	end
+
 	return nil	-- pass everything else unchanged
 end
 
@@ -58,6 +99,10 @@ function controller_info()
 
 			-- DATA push (its turn is rewritten into Rewind/Forward by controller_midi_in)
 			{name='Go to Beginning', label='DATA push', objectType='Button', midiType='Momentary', midi={0xB0,0x17,MIDI_LSB}},
+
+			-- Track selection, fed by the PROG strip through controller_midi_in
+			{name='Select Previous Track', label='PROG down', objectType='Button', midiType='Single', midi={0xB0,0x70,MIDI_LSB}},
+			{name='Select Next Track', label='PROG up', objectType='Button', midiType='Single', midi={0xB0,0x71,MIDI_LSB}},
 
 			-- Transport
 			{name='Rewind', label='DATA left', objectType='Button', midiType='Single', midi={0xB0,0x6F,MIDI_LSB}},

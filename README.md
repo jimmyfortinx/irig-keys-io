@@ -25,7 +25,7 @@ Restart GarageBand and click **Auto Assign** when it asks.
 | Pads | Notes 36-49 | Notes |
 | DATA turn | CC 22 relative, rewritten to Rewind / Forward | Playhead one bar back / forward |
 | DATA push | CC 23 | Go to Beginning |
-| PROG strip (ALT) | Program Change | Ignored by GarageBand |
+| PROG strip (ALT) | Program Change, rewritten to track steps | Select track N (0 = first track) |
 | VOLUME (ALT + DATA), OCT strip | none (inside the device) | n/a |
 
 ## Known limits
